@@ -1,4 +1,4 @@
-import machine
+import machine, time
 
 class DFPlayerMini:
 
@@ -104,7 +104,7 @@ class DFPlayerMini:
         Waits until the module is ready after power on.
         """
         # Wait for a specific time for DFPlayer Mini to initialize
-        utime.sleep_ms(500)
+        time.sleep_ms(500)
 
     # Sending Commands: General method to construct and send command packets.
 
@@ -120,7 +120,7 @@ class DFPlayerMini:
         checksum = self.calculate_checksum(command, param_high, param_low)
         checksum_high = checksum >> 8
         checksum_low = checksum & 0xFF
-        command_packet = bytearray([START_BYTE, VERSION_BYTE, 0x06, command, 0x00, param_high, param_low, checksum_high, checksum_low, END_BYTE])
+        command_packet = bytearray([self.START_BYTE, self.VERSION_BYTE, 0x06, command, 0x00, param_high, param_low, checksum_high, checksum_low, self.END_BYTE])
         self.uart.write(command_packet)
 
     def calculate_checksum(self, command, param_high, param_low):
@@ -132,7 +132,7 @@ class DFPlayerMini:
         :param param_low: Low byte of the parameter.
         :return: The calculated checksum.
         """
-        checksum = -(VERSION_BYTE + 0x06 + command + 0x00 + param_high + param_low)
+        checksum = -(self.VERSION_BYTE + 0x06 + command + 0x00 + param_high + param_low)
         return checksum & 0xFFFF
 
 
@@ -144,19 +144,19 @@ class DFPlayerMini:
 
         :param track_number: Track number to play.
         """
-        self.send_command(CMD_PLAY_TRACK, track_number)
+        self.send_command(self.CMD_PLAY_TRACK, track_number)
 
     def play_next(self):
         """
         Play the next track.
         """
-        self.send_command(CMD_NEXT)
+        self.send_command(self.CMD_NEXT)
 
     def play_previous(self):
         """
         Play the previous track.
         """
-        self.send_command(CMD_PREV)
+        self.send_command(self.CMD_PREV)
 
     # Volume Control: Set volume, increase/decrease volume.
 
@@ -166,19 +166,19 @@ class DFPlayerMini:
 
         :param volume: Volume level (0-30).
         """
-        self.send_command(CMD_SET_VOLUME, volume)
+        self.send_command(self.CMD_SET_VOLUME, volume)
 
     def volume_up(self):
         """
         Increase the volume by one level.
         """
-        self.send_command(CMD_INC_VOLUME)
+        self.send_command(self.CMD_INC_VOLUME)
 
     def volume_down(self):
         """
         Decrease the volume by one level.
         """
-        self.send_command(CMD_DEC_VOLUME)
+        self.send_command(self.CMD_DEC_VOLUME)
 
     # Playback Control: Pause, resume, stop.
 
@@ -186,19 +186,19 @@ class DFPlayerMini:
         """
         Pause playback.
         """
-        self.send_command(CMD_PAUSE)
+        self.send_command(self.CMD_PAUSE)
 
     def resume(self):
         """
         Resume playback.
         """
-        self.send_command(CMD_PLAY)
+        self.send_command(self.CMD_PLAY)
 
     def stop(self):
         """
         Stop playback.
         """
-        self.send_command(CMD_STOP)
+        self.send_command(self.CMD_STOP)
 
     # Querying Status: Get the current status of the player.
 
@@ -206,12 +206,12 @@ class DFPlayerMini:
         """
         Get the current status of the player.
         """
-        self.send_command(CMD_QUERY_STATUS)
-        utime.sleep_ms(100)  # Wait for the module to respond
+        self.send_command(self.CMD_QUERY_STATUS)
+        time.sleep_ms(100)  # Wait for the module to respond
 
         if self.uart.any():
             response = self.uart.read(10)
-            if len(response) == 10 and response[0] == START_BYTE and response[9] == END_BYTE:
+            if len(response) == 10 and response[0] == self.START_BYTE and response[9] == self.END_BYTE:
                 if self.validate_checksum(response):
                     return response[6]  # The status byte
                 else:
@@ -229,7 +229,7 @@ class DFPlayerMini:
         """
         if self.uart.any():
             response = self.uart.read(10)
-            if len(response) == 10 and response[0] == START_BYTE and response[9] == END_BYTE:
+            if len(response) == 10 and response[0] == self.START_BYTE and response[9] == self.END_BYTE:
                 if self.validate_checksum(response):
                     return response[3], response[6]
                 else:
@@ -246,7 +246,7 @@ class DFPlayerMini:
 
         :param track_number: Track number to repeat.
         """
-        self.send_command(CMD_REPEAT_TRACK, track_number)
+        self.send_command(self.CMD_REPEAT_TRACK, track_number)
 
     def play_from_folder(self, folder_number, track_number):
         """
@@ -257,13 +257,13 @@ class DFPlayerMini:
         """
         # Combine folder and track number into one parameter
         parameter = (folder_number << 8) | track_number
-        self.send_command(CMD_PLAY_FOLDER_FILE, parameter)
+        self.send_command(self.CMD_PLAY_FOLDER_FILE, parameter)
 
     def shuffle_play(self):
         """
         Enable shuffle playback.
         """
-        self.send_command(CMD_SHUFFLE_PLAY)
+        self.send_command(self.CMD_SHUFFLE_PLAY)
 
     # Utility Functions: Reset, sleep, and other utility controls.
 
@@ -271,20 +271,20 @@ class DFPlayerMini:
         """
         Reset the DFPlayer Mini module.
         """
-        self.send_command(CMD_RESET)
+        self.send_command(self.CMD_RESET)
         self.wait_for_ready()
 
     def sleep(self):
         """
         Put the DFPlayer Mini into sleep mode.
         """
-        self.send_command(CMD_SLEEP_MODE)
+        self.send_command(self.CMD_SLEEP_MODE)
 
     def wake_up(self):
         """
         Wake the DFPlayer Mini from sleep mode.
         """
-        self.send_command(CMD_WAKE_UP)
+        self.send_command(self.CMD_WAKE_UP)
 
     def set_playback_source(self, source):
         """
@@ -292,7 +292,7 @@ class DFPlayerMini:
 
         :param source: The source (e.g., SD card, USB).
         """
-        self.send_command(CMD_SET_PLAYBACK_SRC, source)
+        self.send_command(self.CMD_SET_PLAYBACK_SRC, source)
 
     def set_equalizer(self, eq_mode):
         """
@@ -300,7 +300,7 @@ class DFPlayerMini:
 
         :param eq_mode: Equalizer mode (e.g., rock, pop, jazz).
         """
-        self.send_command(CMD_SET_EQ, eq_mode)
+        self.send_command(self.CMD_SET_EQ, eq_mode)
 
     def set_volume_adjustment(self, gain):
         """
@@ -308,7 +308,7 @@ class DFPlayerMini:
 
         :param gain: Gain value.
         """
-        self.send_command(CMD_VOLUME_ADJUST_SET, gain)
+        self.send_command(self.CMD_VOLUME_ADJUST_SET, gain)
 
     def repeat_play(self, enable):
         """
@@ -316,4 +316,4 @@ class DFPlayerMini:
 
         :param enable: Enable or disable repeat.
         """
-        self.send_command(CMD_REPEAT_PLAY, 0x01 if enable else 0x00)
+        self.send_command(self.CMD_REPEAT_PLAY, 0x01 if enable else 0x00)
