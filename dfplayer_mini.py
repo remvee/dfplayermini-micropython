@@ -89,8 +89,8 @@ class DFPlayerMini:
 
     # Initialization: Setting up serial communication.
 
-    def __init__(self, tx_pin, rx_pin):
-        self.uart = machine.UART(1, baudrate=9600, tx=tx_pin, rx=rx_pin)
+    def __init__(self, tx_pin, rx_pin, uart_id=1):
+        self.uart = machine.UART(uart_id, baudrate=9600, tx=tx_pin, rx=rx_pin)
     
     def begin(self):
         """
